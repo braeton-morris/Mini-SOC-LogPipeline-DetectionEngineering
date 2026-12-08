@@ -1,5 +1,11 @@
 # Mini-SOC-LogPipeline-DetectionEngineering
 This project models a miniaturized Security Operations Center (**SOC**) for the purposes of demonstrating methods of intrusion detection. It consists of three components: a web server as a simulated target running the Damn Vulnerable Web Application (**DVWA**), a **Wazuh** server for log collection and threat detection, and a **simulated attack chain** run from a Kali Linux machine.
+
+# Tailscale Network
+Our team’s machines live on different networks and devices. Tailscale links them into one private network.
+* Encrypted, direct peer-to-peer connection between devices.
+* Each device gets a stable private IP protected with NATs and firewalls.
+
 # Web Server (DVWA)
 The web server hosts our attack surface, an intentionally vulnerable web application. Beyond this, it contains monitoring tools that help us detect a potential intrusion. These consist of:
 * **Sysmon** to record Windows system activity.
