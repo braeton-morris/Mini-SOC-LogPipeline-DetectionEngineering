@@ -1,0 +1,73 @@
+<!-- Local rules -->
+<!-- Mini-SOC custom detections for the scripted attack chain -->
+
+<group name="mini_soc,attack_chain,">
+
+  <!-- Stage 1: SQL injection (UNION SELECT against the sqli endpoint) -->
+  <rule id="100110" level="12">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)/vulnerabilities/sqli/.*union(\+|%20|\s)+select</url>
+    <description>Mini-SOC: SQL injection (UNION SELECT) against DVWA sqli endpoint from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- Stage 2: Apache (httpd.exe) spawning Windows command shell or recon binary -->
+  <rule id="100101" level="12">
+    <if_sid>61603,92052,92032</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\httpd\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(cmd|whoami|where|net|ipconfig)\.exe$</field>
+    <description>Mini-SOC CRITICAL: Web Server ($(win.eventdata.parentImage)) spawned OS command shell or recon binary ($(win.eventdata.image)) via Command Injection</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+
+  <!-- Stage 3: PowerShell run over SSH (Get-Process) -->
+  <rule id="100111" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\powershell\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)-Command.*Get-Process</field>
+    <description>Mini-SOC: PowerShell executed via remote session ($(win.eventdata.commandLine))</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+  <!-- Stage 3 (extra): suspicious PowerShell or LOLBin command lines -->
+  <rule id="100102" level="14">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|bitsadmin|certutil)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-NoProfile|-EncodedCommand|Out-File|/transfer|http)</field>
+    <description>Mini-SOC HIGH: Suspicious PowerShell or LOLBin execution detected: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1197</id>
+    </mitre>
+  </rule>
+
+  <!-- Stage 3 (extra): PowerShell script block logging (Event ID 4104) -->
+  <rule id="100103" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(Out-File|Invoke-WebRequest|Net\.WebClient|recon\.txt)</field>
+    <description>Mini-SOC PowerShell ScriptBlock Telemetry: Malicious script block executed on host</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+  <!-- Stage 4: File added or modified in the Startup folder (persistence), via file integrity monitoring -->
+  <rule id="100112" level="14">
+    <if_sid>550,554</if_sid>
+    <field name="file" type="pcre2">(?i)\\start menu\\programs\\startup\\</field>
+    <description>Mini-SOC: File added or modified in Startup folder, possible persistence</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+
+</group>
